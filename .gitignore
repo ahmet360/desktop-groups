@@ -1,0 +1,9 @@
+# Personal desktop layout data
+positions.json
+public-remove.txt
+manifest.json
+added.tsv
+# Build output and backups
+*.exe
+*.bak*
+test-group/
