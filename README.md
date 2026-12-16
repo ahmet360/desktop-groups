@@ -4,12 +4,16 @@ Phone-style folders for the Windows desktop. Each group is a single desktop icon
 of what's inside. Click it and the group's contents pop up as a grid at the cursor. Click an item to launch it;
 click anywhere else or press Esc to close.
 
+![Group icons on the desktop, each showing a 2x2 preview of its contents, plus the New group drop target](docs/desktop-icons.png)
+
+![An open group: the Roguelikes popup showing five game icons in a grid](docs/popup.png)
+
 ## Using it
 
 | To do this | Do this |
 | --- | --- |
 | Add icons to a group | Drag them onto the group's desktop icon, or into the open popup |
-| Make a new group | Drag one or more icons onto the **New group** desktop icon and name it |
+| Make a new group | Drag one or more icons onto the **New group** desktop icon and name it (or double-click it for an empty group) |
 | Take an icon out | Drag it out of the popup onto the desktop (or any folder), or right-click it → **Move back to desktop** |
 | Open the group's real folder | Right-click inside the popup → **Open group folder** |
 

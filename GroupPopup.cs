@@ -140,7 +140,8 @@ static class Groups {
   public static string ShortcutFor(string folder) { return Path.Combine(Desktop, Name(folder) + ".lnk"); }
 
   public static IEnumerable<string> All() {
-    return Directory.GetDirectories(Root).Where(d => !Name(d).StartsWith("_") && !Name(d).StartsWith("."));
+    return Directory.GetDirectories(Root).Where(d => !Name(d).StartsWith("_") && !Name(d).StartsWith(".")
+      && !Name(d).Equals(NewGroupName, StringComparison.OrdinalIgnoreCase));
   }
 
   static bool Same(string a, string b) {
@@ -219,7 +220,7 @@ static class Groups {
 
   // Desktop icon that makes a new group from whatever is dropped on it.
   public static void EnsureNewGroupShortcut() {
-    string lnk = Path.Combine(Desktop, "New group.lnk");
+    string lnk = Path.Combine(Desktop, NewGroupName + ".lnk");
     Lnk.Write(lnk, Exe, "--new", NewGroupIcon(), "Drop icons here to make a new group from them");
     Shell.Changed(lnk);
   }
@@ -243,9 +244,30 @@ static class Groups {
     return ico;
   }
 
+  public const string NewGroupName = "New group";   // the drop target's own desktop name
+
+  // Why a group can't have this name, or null if it can. The name becomes a desktop shortcut,
+  // so it must not replace the New group icon or any other icon already on the desktop.
+  public static string NameProblem(string name) {
+    if (name.Length == 0 || name.StartsWith("_") || name.StartsWith(".")) return "Type a name for the group.";
+    if (name.Equals(NewGroupName, StringComparison.OrdinalIgnoreCase)) return "\"" + NewGroupName + "\" is the name of the icon you drop things on. Pick another name.";
+    if (Directory.Exists(Path.Combine(Root, name))) return "There is already a group called \"" + name + "\".";
+    if (File.Exists(Path.Combine(Desktop, name + ".lnk"))) return "There is already a desktop icon called \"" + name + "\".";
+    return null;
+  }
+
+  public static string Clean(string name) {
+    return Regex.Replace(name ?? "", "[\\\\/:*?\"<>|]", "").Trim().TrimEnd('.');
+  }
+
+  // A free default like "Group 3".
+  public static string SuggestName() {
+    for (int i = 1; ; i++) { string n = "Group " + i; if (NameProblem(n) == null) return n; }
+  }
+
   public static string Create(string name) {
-    name = Regex.Replace(name ?? "", "[\\\\/:*?\"<>|]", "").Trim().TrimEnd('.');
-    if (name.Length == 0 || name.StartsWith("_") || name.StartsWith(".")) return null;
+    name = Clean(name);
+    if (NameProblem(name) != null) return null;
     string dir = Path.Combine(Root, name);
     Directory.CreateDirectory(dir);
     return dir;
@@ -451,8 +473,14 @@ class NameBox : Form {
     AutoScaleMode = AutoScaleMode.Dpi;
     Label l = new Label(); l.AutoSize = true; l.Location = new Point(12, 12);
     l.Text = count > 0 ? "Name for the new group (" + count + " item" + (count == 1 ? "" : "s") + "):" : "Name for the new group:";
-    box.SetBounds(12, 38, 300, 26); box.Text = "New group";
-    Button ok = new Button(); ok.Text = "Create"; ok.DialogResult = DialogResult.OK; ok.SetBounds(156, 74, 75, 28);
+    box.SetBounds(12, 38, 300, 26); box.Text = Groups.SuggestName();
+    Button ok = new Button(); ok.Text = "Create"; ok.SetBounds(156, 74, 75, 28);
+    // Keep the box open until the name is usable, saying what is wrong with it.
+    ok.Click += delegate {
+      string problem = Groups.NameProblem(Groups.Clean(box.Text));
+      if (problem == null) { DialogResult = DialogResult.OK; return; }
+      MessageBox.Show(this, problem, "New group"); box.SelectAll(); box.Focus();
+    };
     Button cancel = new Button(); cancel.Text = "Cancel"; cancel.DialogResult = DialogResult.Cancel; cancel.SetBounds(237, 74, 75, 28);
     Controls.AddRange(new Control[] { l, box, ok, cancel });
     AcceptButton = ok; CancelButton = cancel;
